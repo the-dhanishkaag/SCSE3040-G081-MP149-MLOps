@@ -1,23 +1,23 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: fishing-catch-api-deployment
+  name: mp149-api
   labels:
-    app: fishing-catch-api
+    app: mp149-api
     project: g081-mp149
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
-      app: fishing-catch-api
+      app: mp149-api
   template:
     metadata:
       labels:
-        app: fishing-catch-api
+        app: mp149-api
     spec:
       containers:
-        - name: fishing-catch-api
-          image: mp149-fishing-api:v1
+        - name: mp149-api
+          image: mp149-api:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

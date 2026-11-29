@@ -52,7 +52,7 @@ jobs:
 
       - name: Build Docker image
         run: |
-          docker build -t mp149-fishing-api:v1 .
+          docker build -t mp149-api:1.0 .
 
   kubernetes-validate:
     name: Validate Kubernetes Manifests

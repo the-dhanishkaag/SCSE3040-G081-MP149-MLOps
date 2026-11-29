@@ -38,7 +38,7 @@ data_issues:
 
 tracking:
   experiment_name: "MP149_Fishing_Boat_Catch"
-  best_run_id: "8a2c773ca07e4bc2bf931c190a4bb940"
+  best_run_id: "dd322737cbb4428fb5a8182a436abd68"
   registered_model_name: "MP149_Fishing_Boat_Catch_Model"
   champion_version: 2
 
@@ -57,5 +57,5 @@ monitoring:
     'Lagoon': 237.076847
   worst_served_group: "Lagoon"
   mae_v1_on_check: 144.5846
-  mae_v2_on_check: 63.5533
+  mae_v2_on_check: 62.8025
   decision: "promote"

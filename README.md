@@ -37,7 +37,7 @@ Mean Absolute Error (MAE).
 The project provides a REST API to predict fishing boat catch quantity using the trained V2 machine learning model.
 
 ### Model Used
-- Model file: `models/model.joblib`
+- Model file: `models/model_v2.joblib`
 - Algorithm: Extra Trees Regressor
 - Output: Predicted catch in kilograms (`catch_kg`)
 
@@ -82,7 +82,7 @@ Open the following URL after starting the server:
 
 ```json
 {
-  "predicted_catch_kg": 263.16,
+  "predicted_catch_kg": 294.06,
   "unit": "kg"
 }
 ```
@@ -94,3 +94,4 @@ python -m pytest -v
 ```
 
 The tests cover API endpoints, input validation, model availability, and model prediction.
+

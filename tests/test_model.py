@@ -14,7 +14,7 @@ def test_model_predicts():
         "wave_height_m": 1.5,
         "water_temp_c": 27.0,
         "net_length_m": 800.0,
-        "boat": "Type 1",
+        "boat": "trawler",
         "harbour": "North Jetty"
     }])
     prediction = model.predict(data)

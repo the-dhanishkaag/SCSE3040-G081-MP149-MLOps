@@ -1,6 +1,10 @@
 
+import json
 import logging
+import sys
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
@@ -14,18 +18,49 @@ from pydantic import BaseModel, Field
 
 # ---------------- LOGGING CONFIGURATION ----------------
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(name)s - %(message)s"
-)
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        log_record = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        for key in ("event", "predicted_catch_kg", "latency_ms", "status_code", "path"):
+            if hasattr(record, key):
+                log_record[key] = getattr(record, key)
+        if record.exc_info:
+            log_record["exception"] = self.formatException(record.exc_info)
+        return json.dumps(log_record)
 
-logger = logging.getLogger(__name__)
+
+def configure_logging() -> logging.Logger:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JsonFormatter())
+    root_logger = logging.getLogger()
+    root_logger.handlers.clear()
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.INFO)
+    return logging.getLogger(__name__)
+
+
+logger = configure_logging()
 
 
 # ---------------- MODEL CONFIGURATION ----------------
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-MODEL_PATH = BASE_DIR / "models" / "model.joblib"
+MODEL_PATH = BASE_DIR / "models" / "model_v2.joblib"
+
+BOAT_MAPPING = {
+    "trawler": "trawler",
+    "tra.": "trawler",
+    "country boat": "country_boat",
+    "country_boat": "country_boat",
+    "cou.": "country_boat",
+    "motorised": "motorised",
+    "mot.": "motorised",
+}
 
 
 # ---------------- INPUT VALIDATION ----------------
@@ -50,7 +85,7 @@ async def lifespan(app: FastAPI):
 
     try:
         app.state.model = joblib.load(MODEL_PATH)
-        logger.info("Champion model loaded successfully from %s", MODEL_PATH)
+        logger.info("V2 model loaded successfully from %s", MODEL_PATH)
 
     except FileNotFoundError:
         app.state.model = None
@@ -69,7 +104,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Fishing Boat Catch Prediction API",
-    description="Predict fishing boat catch quantity using the trained champion ML model.",
+    description="Predict fishing boat catch quantity using the trained V2 ML model.",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -120,19 +155,25 @@ def health():
 
 @app.post("/predict")
 def predict(data: PredictionInput, request: Request):
-
-    logger.info("Received prediction request")
+    start_time = time.perf_counter()
 
     model = request.app.state.model
 
     if model is None:
-        logger.error("Prediction unavailable because model is not loaded")
+        logger.error(
+            "Prediction unavailable because model is not loaded",
+            extra={"event": "prediction_error", "status_code": 503, "path": "/predict"}
+        )
         raise HTTPException(
             status_code=503,
             detail="Prediction model is currently unavailable"
         )
 
     try:
+        normalized_boat = BOAT_MAPPING.get(
+            data.boat.strip().lower(),
+            data.boat.strip().lower()
+        )
         input_data = pd.DataFrame([{
             "trip_hours": data.trip_hours,
             "distance_from_shore_km": data.distance_from_shore_km,
@@ -140,23 +181,36 @@ def predict(data: PredictionInput, request: Request):
             "wave_height_m": data.wave_height_m,
             "water_temp_c": data.water_temp_c,
             "net_length_m": data.net_length_m,
-            "boat": data.boat,
-            "harbour": data.harbour
+            "boat": normalized_boat,
+            "harbour": data.harbour.strip()
         }])
 
         prediction = model.predict(input_data)
 
-        predicted_catch = float(prediction[0])
+        predicted_catch = round(float(prediction[0]), 2)
+        latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
-        logger.info("Prediction completed successfully")
+        logger.info(
+            "Prediction completed",
+            extra={
+                "event": "prediction",
+                "predicted_catch_kg": predicted_catch,
+                "latency_ms": latency_ms,
+                "status_code": 200,
+                "path": "/predict"
+            }
+        )
 
         return {
-            "predicted_catch_kg": round(predicted_catch, 2),
+            "predicted_catch_kg": predicted_catch,
             "unit": "kg"
         }
 
     except Exception:
-        logger.exception("Unexpected error during prediction")
+        logger.exception(
+            "Unexpected error during prediction",
+            extra={"event": "prediction_error", "status_code": 500, "path": "/predict"}
+        )
 
         raise HTTPException(
             status_code=500,

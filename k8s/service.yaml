@@ -1,17 +1,16 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: fishing-catch-api-service
+  name: mp149-svc
   labels:
-    app: fishing-catch-api
+    app: mp149-api
     project: g081-mp149
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
-    app: fishing-catch-api
+    app: mp149-api
   ports:
     - name: http
       protocol: TCP
-      port: 8000
+      port: 80
       targetPort: 8000
-      nodePort: 30080
