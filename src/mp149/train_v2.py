@@ -95,9 +95,14 @@ print("V2 MAE on check:", round(v2_mae, 4))
 
 print("\nMAE improvement:", round(v1_mae - v2_mae, 4))
 
-if v2_mae < v1_mae:
-    print("V2 performs better on the check set.")
+# Promote V2 only if its MAE is at least 10% lower than V1
+required_mae = v1_mae * 0.90
+
+if v2_mae <= required_mae:
+    print("V2 qualifies for promotion.")
+    print("V2 meets the required 10% MAE improvement.")
 else:
-    print("V2 does not outperform V1 on the check set.")
+    print("V2 does not qualify for promotion.")
+    print("V1 remains the preferred model.")
 
 print("\nV2 saved to models/model_v2.joblib")
