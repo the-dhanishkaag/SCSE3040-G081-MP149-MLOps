@@ -25,14 +25,14 @@ logger = logging.getLogger(__name__)
 # ---------------- MODEL CONFIGURATION ----------------
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-MODEL_PATH = BASE_DIR / "models" / "model_v2.joblib"
+MODEL_PATH = BASE_DIR / "models" / "model.joblib"
 
 
 # ---------------- INPUT VALIDATION ----------------
 
 class PredictionInput(BaseModel):
-    trip_hours: float = Field(ge=0)
-    distance_from_shore_km: float = Field(ge=0)
+    trip_hours: float = Field(ge=0, le=35)
+    distance_from_shore_km: float = Field(ge=1)
     crew: int = Field(ge=1)
     wave_height_m: float = Field(ge=0)
     water_temp_c: float
@@ -50,7 +50,7 @@ async def lifespan(app: FastAPI):
 
     try:
         app.state.model = joblib.load(MODEL_PATH)
-        logger.info("V2 model loaded successfully from %s", MODEL_PATH)
+        logger.info("Champion model loaded successfully from %s", MODEL_PATH)
 
     except FileNotFoundError:
         app.state.model = None
@@ -69,7 +69,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Fishing Boat Catch Prediction API",
-    description="Predict fishing boat catch quantity using the trained V2 ML model.",
+    description="Predict fishing boat catch quantity using the trained champion ML model.",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -110,7 +110,7 @@ def health():
     model_loaded = app.state.model is not None
 
     return {
-        "status": "healthy" if model_loaded else "degraded",
+        "status": "ok" if model_loaded else "degraded",
         "api_running": True,
         "model_loaded": model_loaded
     }
